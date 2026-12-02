@@ -1,0 +1,23 @@
+
+name: Bicep CI CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  first-job:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Print Message
+        run: echo "My First GitHub Actions Pipeline"
+
+      - name: Check Repository Files
+        run: ls -R
