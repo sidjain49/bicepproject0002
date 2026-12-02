@@ -24,6 +24,16 @@ jobs:
       - name: validate Bicep Parameters
         run: az bicep build-params --file ENV/DEV/main.bicepparam
 
+      - name: Install Checkov
+        run:  pip install checkov
+
+      - name: Checkov Version
+        run:  checkov --version
+
+      - name: Checkov Security Scan
+        run:  checkov -f ENV/DEV/main.json --framework arm
+              
+
     
 
        
