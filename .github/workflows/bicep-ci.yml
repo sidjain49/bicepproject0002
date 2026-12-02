@@ -1,0 +1,29 @@
+name: Bicep CI Pipline
+
+on:
+   workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  bicep-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Install Bicep CLI
+        run:  az bicep install
+      - name: Check Bicep Version
+        run:  az bicep version  
+
+      - name: Bicep Lint 
+        run: az bicep lint --file ENV/DEV/main.bicep
+
+      - name: Bicep Build
+        run:  az bicep build --file  ENV/DEV/main.bicep
+      - name: validate Bicep Parameters
+        run: az bicep build-params --file ENV/DEV/main.bicepparam
+
+    
+
+       
