@@ -1,39 +1,76 @@
-name: Bicep CI Pipline
+
+name: Bicep CI Pipeline
 
 on:
-   workflow_dispatch:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
 jobs:
+
+  # JOB 1 - CI VALIDATION AND SECURITY SCANNING
+
   bicep-validation:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-      - name: Install Bicep CLI
-        run:  az bicep install
-      - name: Check Bicep Version
-        run:  az bicep version  
 
-      - name: Bicep Lint 
+      - name: Install Bicep CLI
+        run: az bicep install
+
+      - name: Check Bicep Version
+        run: az bicep version
+
+      - name: Bicep Lint
         run: az bicep lint --file ENV/DEV/main.bicep
 
       - name: Bicep Build
-        run:  az bicep build --file  ENV/DEV/main.bicep
-      - name: validate Bicep Parameters
+        run: az bicep build --file ENV/DEV/main.bicep
+
+      - name: Validate Bicep Parameters
         run: az bicep build-params --file ENV/DEV/main.bicepparam
 
       - name: Install Checkov
-        run:  pip install checkov
+        run: pip install checkov
 
       - name: Checkov Version
-        run:  checkov --version
+        run: checkov --version
 
       - name: Checkov Security Scan
-        run:  checkov -f ENV/DEV/main.json --framework arm
-              
+        run: |
+          ls -lh ENV/DEV/main.json
+          checkov -f ENV/DEV/main.json --framework arm -o json
 
-    
 
-       
+  # JOB 2 - AZURE WHAT-IF
+
+  azure-what-if:
+    needs: bicep-validation
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install Bicep CLI
+        run: az bicep install
+
+      - name: Azure What-if
+        run: |
+          az deployment sub what-if \
+            --location eastus \
+            --parameters ENV/DEV/main.bicepparam
