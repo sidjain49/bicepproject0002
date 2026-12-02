@@ -74,3 +74,35 @@ jobs:
           az deployment sub what-if \
             --location eastus \
             --parameters ENV/DEV/main.bicepparam
+  azure-deploy:
+    name: Deploy DEV Infrastructure
+    needs: azure-what-if
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    environment: DEV
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install Bicep CLI
+        run: az bicep install
+
+      - name: Deploy Bicep Infrastructure
+        run: |
+          az deployment sub create \
+            --name dev-${{ github.run_id }} \
+            --location eastus \
+            --parameters ENV/DEV/main.bicepparam    
